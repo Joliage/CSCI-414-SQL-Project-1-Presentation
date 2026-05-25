@@ -1,0 +1,875 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CSCI 475/575 — Platform Based Development · Project 1: SQL Joins</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Spectral:ital,wght@0,400;0,500;0,600;1,400;1,500&family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/themes/prism-tomorrow.min.css">
+<style>
+:root {
+  --melon: #FDA172;
+  --melon-deep: #E0784A;
+  --melon-dark: #B85C30;
+  --melon-deeper: #7A3A1E;
+  --melon-night: #2C1610;
+  --melon-light: #FFCBA8;
+  --melon-pale: #FFE4D4;
+  --melon-mist: #FFF5EF;
+  --paper: #FFFCFA;
+  --cream: #FBF3ED;
+  --ivory: #F4E9E1;
+  --ink: #2A1C15;
+  --teal: #2C6E6A;
+  --teal-deep: #1C4A47;
+  --gold: #C99A4B;
+  --code-bg: #271611;
+}
+* { margin: 0; padding: 0; box-sizing: border-box; }
+html, body { height: 100%; width: 100%; overflow: hidden; background: var(--melon-night); font-family: 'Inter', sans-serif; color: var(--ink); }
+.deck { position: fixed; inset: 0; width: 100%; height: 100%; overflow: hidden; }
+.slide { position: absolute; inset: 0; background: var(--paper); opacity: 0; visibility: hidden; transition: opacity 0.45s ease, visibility 0.45s ease; overflow-y: auto; overflow-x: hidden; padding: 50px 80px; display: flex; flex-direction: column; justify-content: flex-start; }
+.slide.active { opacity: 1; visibility: visible; }
+.slide::-webkit-scrollbar { width: 8px; }
+.slide::-webkit-scrollbar-track { background: transparent; }
+.slide::-webkit-scrollbar-thumb { background: var(--melon-pale); border-radius: 4px; }
+
+.slide-number { position: fixed; bottom: 24px; right: 32px; font-family: 'JetBrains Mono', monospace; font-size: 12px; color: var(--melon-dark); letter-spacing: 0.18em; z-index: 100; background: rgba(255,252,250,0.95); padding: 6px 14px; border-radius: 2px; border: 1px solid var(--melon-pale); }
+.progress { position: fixed; top: 0; left: 0; width: 100%; height: 3px; background: var(--melon-mist); z-index: 99; }
+.progress-fill { height: 100%; background: var(--melon-deep); width: 0; transition: width 0.3s; }
+.kbd-hint { position: fixed; bottom: 24px; left: 32px; font-family: 'JetBrains Mono', monospace; font-size: 11px; color: var(--melon-dark); letter-spacing: 0.15em; z-index: 100; background: rgba(255,252,250,0.95); padding: 6px 12px; border-radius: 2px; border: 1px solid var(--melon-pale); }
+.kbd { display: inline-block; background: var(--melon-deeper); color: var(--paper); padding: 2px 6px; border-radius: 2px; font-size: 10px; margin: 0 2px; }
+
+.section-tag { display: inline-block; font-family: 'JetBrains Mono', monospace; font-size: 11px; letter-spacing: 0.3em; text-transform: uppercase; color: var(--melon-dark); margin-bottom: 18px; padding-bottom: 8px; border-bottom: 1px solid var(--melon-pale); }
+h1.slide-title { font-family: 'Spectral', serif; font-weight: 500; font-size: 56px; line-height: 1.06; color: var(--melon-deeper); letter-spacing: -0.015em; margin-bottom: 24px; }
+h2.slide-title { font-family: 'Spectral', serif; font-weight: 500; font-size: 43px; line-height: 1.1; color: var(--melon-deeper); letter-spacing: -0.01em; margin-bottom: 20px; }
+h3 { font-family: 'Spectral', serif; font-weight: 600; font-size: 24px; color: var(--melon-dark); margin: 16px 0 9px; }
+p, li { font-size: 17px; line-height: 1.6; color: var(--ink); max-width: 940px; font-weight: 400; }
+ul { list-style: none; margin: 12px 0; }
+ul li { position: relative; padding-left: 22px; margin-bottom: 8px; }
+ul li::before { content: ""; position: absolute; left: 0; top: 12px; width: 10px; height: 1px; background: var(--melon); }
+code.inline { font-family: 'JetBrains Mono', monospace; background: var(--melon-mist); padding: 2px 7px; border-radius: 3px; font-size: 0.88em; color: var(--melon-deeper); }
+em { color: var(--melon-dark); font-style: italic; }
+strong { color: var(--melon-deeper); font-weight: 600; }
+
+.title-slide { background: radial-gradient(ellipse at 25% 78%, rgba(253,161,114,0.34) 0%, transparent 50%), radial-gradient(ellipse at 80% 20%, rgba(44,110,106,0.18) 0%, transparent 45%), linear-gradient(135deg, var(--melon-night) 0%, var(--melon-deeper) 58%, var(--melon-dark) 100%); color: var(--paper); justify-content: space-between; position: relative; }
+.title-slide::after { content: ""; position: absolute; inset: 0; background-image: linear-gradient(rgba(255,255,255,0.03) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,0.03) 1px, transparent 1px); background-size: 54px 54px; pointer-events: none; }
+.title-slide .topbar, .title-slide .center, .title-slide .bottombar { position: relative; z-index: 2; }
+.title-slide .topbar { display: flex; justify-content: space-between; font-family: 'JetBrains Mono', monospace; font-size: 11px; letter-spacing: 0.3em; text-transform: uppercase; color: rgba(255,252,250,0.78); }
+.title-slide .topbar .brand { border-left: 2px solid var(--melon); padding-left: 14px; }
+.title-slide .center { margin: auto 0; }
+.title-slide .eyebrow { font-family: 'JetBrains Mono', monospace; font-size: 13px; letter-spacing: 0.4em; text-transform: uppercase; color: var(--melon-light); margin-bottom: 24px; }
+.title-slide h1 { font-family: 'Spectral', serif; font-weight: 500; font-size: 86px; line-height: 0.98; letter-spacing: -0.02em; margin-bottom: 26px; }
+.title-slide h1 .italic { font-style: italic; font-weight: 400; color: var(--melon-light); }
+.title-slide .subtitle { font-size: 22px; font-weight: 300; color: rgba(255,252,250,0.88); max-width: 780px; line-height: 1.45; }
+.title-slide .bottombar { display: flex; justify-content: space-between; align-items: flex-end; font-family: 'JetBrains Mono', monospace; font-size: 12px; letter-spacing: 0.15em; color: rgba(255,252,250,0.6); }
+.title-slide .meta-block { display: flex; flex-direction: column; gap: 4px; }
+.title-slide .meta-block .label { font-size: 10px; letter-spacing: 0.3em; color: rgba(255,252,250,0.55); text-transform: uppercase; }
+.title-slide .meta-block .value { font-family: 'Inter', sans-serif; font-size: 15px; color: var(--paper); font-weight: 500; }
+
+.stat-row { display: flex; gap: 40px; margin-top: 30px; position: relative; z-index: 2; }
+.stat-row .big-stat .num { font-family: 'Spectral', serif; font-size: 46px; font-weight: 500; color: var(--melon-light); line-height: 1; }
+.stat-row .big-stat .cap { font-size: 13px; color: rgba(255,252,250,0.72); margin-top: 6px; max-width: 200px; }
+
+.section-slide { background: radial-gradient(circle at 74% 62%, rgba(253,161,114,0.20) 0%, transparent 55%), linear-gradient(165deg, var(--melon-night) 0%, var(--melon-deeper) 100%); color: var(--paper); justify-content: center; align-items: flex-start; position: relative; }
+.section-slide::before { content: ""; position: absolute; top: 50%; right: 90px; width: 280px; height: 280px; border: 1px solid rgba(255,203,168,0.22); border-radius: 50%; transform: translateY(-50%); }
+.section-slide .section-num { font-family: 'JetBrains Mono', monospace; font-size: 14px; letter-spacing: 0.4em; color: var(--melon-light); margin-bottom: 30px; border-left: 2px solid var(--melon-light); padding-left: 14px; position: relative; z-index: 2; }
+.section-slide h1 { font-family: 'Spectral', serif; font-weight: 500; font-size: 78px; line-height: 1; letter-spacing: -0.02em; max-width: 940px; margin-bottom: 22px; position: relative; z-index: 2; color: var(--paper); }
+.section-slide h1 .italic { font-style: italic; font-weight: 400; color: var(--melon-light); }
+.section-slide .section-desc { font-size: 19px; font-weight: 300; color: rgba(255,252,250,0.82); max-width: 740px; line-height: 1.5; position: relative; z-index: 2; }
+
+.two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 38px; flex: 1; }
+.two-col-uneven { display: grid; grid-template-columns: 1.15fr 1fr; gap: 38px; flex: 1; }
+.three-col { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 22px; flex: 1; }
+.col-text-only { max-width: 1000px; }
+
+.code-wrap { background: var(--code-bg); border-radius: 6px; position: relative; overflow: hidden; margin: 14px 0; box-shadow: 0 4px 18px rgba(122,58,30,0.16); }
+.code-wrap .code-header { display: flex; justify-content: space-between; align-items: center; padding: 10px 16px; background: rgba(0,0,0,0.28); border-bottom: 1px solid rgba(255,255,255,0.08); font-family: 'JetBrains Mono', monospace; font-size: 11px; letter-spacing: 0.1em; color: var(--melon-pale); }
+.code-wrap .code-header .dot-group { display: flex; gap: 6px; }
+.code-wrap .code-header .dot { width: 10px; height: 10px; border-radius: 50%; opacity: 0.85; }
+.code-wrap .code-header .dot:nth-child(1) { background: #FDA172; }
+.code-wrap .code-header .dot:nth-child(2) { background: #C99A4B; }
+.code-wrap .code-header .dot:nth-child(3) { background: #2C6E6A; }
+.code-wrap pre { margin: 0; padding: 16px 18px; font-family: 'JetBrains Mono', monospace; font-size: 12.5px; line-height: 1.55; overflow-x: auto; max-height: 380px; background: transparent; }
+.code-wrap pre code { font-family: 'JetBrains Mono', monospace; font-size: 12.5px; background: transparent; }
+
+.output { background: var(--melon-mist); border-left: 3px solid var(--melon); padding: 14px 18px; font-family: 'JetBrains Mono', monospace; font-size: 12.5px; color: var(--melon-deeper); line-height: 1.6; margin: 12px 0; border-radius: 0 4px 4px 0; overflow-x: auto; max-height: 300px; white-space: pre; }
+
+.callout { background: linear-gradient(135deg, var(--melon-mist) 0%, var(--cream) 100%); border-left: 3px solid var(--teal); padding: 18px 22px; margin: 18px 0; border-radius: 0 4px 4px 0; max-width: 940px; }
+.callout .callout-label { font-family: 'JetBrains Mono', monospace; font-size: 10px; letter-spacing: 0.3em; color: var(--teal-deep); text-transform: uppercase; margin-bottom: 6px; }
+.callout p { font-size: 16px; line-height: 1.55; color: var(--melon-deeper); }
+
+.styled-table { width: 100%; border-collapse: collapse; margin: 14px 0; font-size: 13.5px; background: var(--paper); border: 1px solid var(--melon-pale); }
+.styled-table thead { background: var(--melon-deeper); color: var(--paper); }
+.styled-table th { padding: 11px 13px; text-align: left; font-family: 'JetBrains Mono', monospace; font-size: 11px; letter-spacing: 0.12em; font-weight: 500; text-transform: uppercase; }
+.styled-table td { padding: 10px 13px; border-bottom: 1px solid var(--melon-pale); color: var(--ink); }
+.styled-table tbody tr:hover { background: var(--melon-mist); }
+.styled-table tbody tr:nth-child(even) { background: rgba(255,228,212,0.3); }
+.styled-table .feature-name { font-family: 'JetBrains Mono', monospace; font-size: 12.5px; color: var(--melon-dark); font-weight: 500; }
+
+.stat-card { background: var(--paper); border: 1px solid var(--melon-pale); padding: 18px 20px; border-radius: 4px; position: relative; overflow: hidden; }
+.stat-card::before { content: ""; position: absolute; top: 0; left: 0; width: 3px; height: 100%; background: var(--melon); }
+.stat-card.teal::before { background: var(--teal); }
+.stat-card.gold::before { background: var(--gold); }
+.stat-card .stat-label { font-family: 'JetBrains Mono', monospace; font-size: 10px; letter-spacing: 0.25em; color: var(--melon-deep); text-transform: uppercase; margin-bottom: 8px; }
+.stat-card .stat-value { font-family: 'Spectral', serif; font-size: 36px; font-weight: 500; color: var(--melon-deeper); line-height: 1; }
+.stat-card .stat-sub { font-size: 12px; color: var(--melon-dark); margin-top: 4px; }
+
+.viz-frame { background: var(--paper); border: 1px solid var(--melon-pale); border-radius: 6px; padding: 18px 22px; margin: 12px 0; }
+.viz-frame .viz-title { font-family: 'JetBrains Mono', monospace; font-size: 11px; letter-spacing: 0.2em; color: var(--melon-dark); text-transform: uppercase; margin-bottom: 10px; text-align: center; }
+.viz-frame .viz-svg { width: 100%; height: auto; display: block; }
+
+.tag-pill { display: inline-block; font-family: 'JetBrains Mono', monospace; font-size: 11px; letter-spacing: 0.06em; background: var(--melon-mist); color: var(--melon-deeper); padding: 5px 12px; border-radius: 20px; border: 1px solid var(--melon-pale); margin: 4px 6px 4px 0; }
+
+.nav-controls { position: fixed; bottom: 18px; left: 50%; transform: translateX(-50%); display: flex; gap: 10px; z-index: 100; background: rgba(255,252,250,0.96); padding: 8px 14px; border-radius: 4px; border: 1px solid var(--melon-pale); box-shadow: 0 2px 10px rgba(122,58,30,0.1); }
+.nav-btn { background: var(--melon-deeper); color: var(--paper); border: none; width: 32px; height: 32px; border-radius: 3px; cursor: pointer; font-family: 'JetBrains Mono', monospace; font-size: 16px; font-weight: 500; transition: background 0.2s; }
+.nav-btn:hover { background: var(--melon-deep); }
+.nav-btn:disabled { opacity: 0.35; cursor: not-allowed; }
+
+.closing-slide { background: radial-gradient(circle at 50% 32%, rgba(253,161,114,0.28) 0%, transparent 55%), linear-gradient(160deg, var(--melon-night) 0%, var(--melon-deeper) 100%); color: var(--paper); justify-content: center; align-items: center; text-align: center; }
+.closing-slide h1 { font-family: 'Spectral', serif; font-weight: 500; font-size: 108px; letter-spacing: -0.02em; margin-bottom: 30px; color: var(--paper); }
+.closing-slide h1 .italic { font-style: italic; color: var(--melon-light); }
+.closing-slide .closing-tag { font-family: 'JetBrains Mono', monospace; font-size: 13px; letter-spacing: 0.4em; color: var(--melon-light); text-transform: uppercase; margin-bottom: 28px; }
+.closing-slide .closing-meta { font-family: 'JetBrains Mono', monospace; font-size: 13px; letter-spacing: 0.2em; color: rgba(255,252,250,0.6); margin-top: 40px; }
+
+.note { font-size: 14px; color: var(--melon-dark); font-style: italic; margin-top: 10px; }
+
+/* INTERACTIVE RUNNABLE CELLS */
+.run-cell { background: var(--code-bg); border-radius: 6px; overflow: hidden; margin: 14px 0; box-shadow: 0 4px 18px rgba(122,58,30,0.18); border: 1px solid rgba(255,255,255,0.06); }
+.run-cell .run-bar { display: flex; align-items: center; justify-content: space-between; padding: 9px 14px; background: rgba(0,0,0,0.30); border-bottom: 1px solid rgba(255,255,255,0.08); font-family: 'JetBrains Mono', monospace; font-size: 11px; letter-spacing: 0.08em; color: var(--melon-pale); }
+.run-cell .run-bar .run-file { display: flex; align-items: center; gap: 8px; }
+.run-cell .run-bar .run-file .dot-group { display: flex; gap: 6px; }
+.run-cell .run-bar .run-file .dot { width: 10px; height: 10px; border-radius: 50%; }
+.run-cell .run-bar .run-file .dot:nth-child(1) { background: #FDA172; }
+.run-cell .run-bar .run-file .dot:nth-child(2) { background: #C99A4B; }
+.run-cell .run-bar .run-file .dot:nth-child(3) { background: #2C6E6A; }
+.run-btn { font-family: 'JetBrains Mono', monospace; font-size: 11px; font-weight: 600; letter-spacing: 0.1em; background: var(--melon-deep); color: #fff; border: none; border-radius: 4px; padding: 6px 16px; cursor: pointer; transition: background 0.15s, opacity 0.15s; text-transform: uppercase; }
+.run-btn:hover { background: var(--melon); color: var(--melon-deeper); }
+.run-btn:disabled { opacity: 0.45; cursor: progress; }
+.run-code { width: 100%; box-sizing: border-box; background: var(--code-bg); color: #F6E7DF; border: none; outline: none; resize: vertical; font-family: 'JetBrains Mono', monospace; font-size: 12.5px; line-height: 1.55; padding: 14px 18px; tab-size: 4; caret-color: var(--melon); display: block; }
+.run-code:focus { background: #31190f; }
+.run-out { border-top: 1px solid rgba(255,255,255,0.08); background: #1e110c; padding: 12px 16px; font-family: 'JetBrains Mono', monospace; font-size: 12px; line-height: 1.5; color: #FAD9C7; max-height: 200px; overflow: auto; white-space: pre-wrap; }
+.run-out.run-error { color: #FFAE9E; }
+.run-out .run-status { color: #B58A78; font-style: italic; }
+.run-out table { border-collapse: collapse; width: 100%; font-size: 11.5px; white-space: normal; }
+.run-out th { background: var(--melon-dark); color: #fff; text-align: left; padding: 5px 9px; border: 1px solid #4a281b; position: sticky; top: 0; }
+.run-out td { padding: 4px 9px; border: 1px solid #4a281b; color: #FAD9C7; }
+.run-out tr:nth-child(even) td { background: rgba(255,255,255,0.03); }
+.run-hint { font-family: 'JetBrains Mono', monospace; font-size: 10.5px; color: #9c7868; margin-top: 8px; letter-spacing: 0.04em; }
+.run-hint b { color: var(--melon-deep); font-weight: 600; }
+
+@media (max-height: 800px) {
+  .slide { padding: 36px 60px; }
+  h1.slide-title { font-size: 44px; margin-bottom: 20px; }
+  h2.slide-title { font-size: 35px; margin-bottom: 16px; }
+  .title-slide h1 { font-size: 66px; }
+  .section-slide h1 { font-size: 60px; }
+  .closing-slide h1 { font-size: 84px; }
+}
+</style>
+</head>
+<body>
+
+<div class="progress"><div class="progress-fill" id="progressFill"></div></div>
+<div class="slide-number" id="slideNumber">01 / 29</div>
+<div class="kbd-hint">USE <span class="kbd">←</span> <span class="kbd">→</span> TO NAVIGATE</div>
+
+<div class="deck" id="deck">
+
+<!-- 1 TITLE -->
+<section class="slide title-slide active">
+  <div class="topbar">
+    <div class="brand">CSCI 475/575 · PLATFORM BASED DEVELOPMENT</div>
+    <div>ST. CLOUD STATE UNIVERSITY</div>
+  </div>
+  <div class="center">
+    <div class="eyebrow">Project 1 — SQL Server Joins &amp; Views</div>
+    <h1>Joining the<br><span class="italic">BikeStores</span> data.</h1>
+    <p class="subtitle">Building INNER JOINs, a reusable VIEW, and a LEFT JOIN over the BikeStores sample database — with every query runnable live, right inside the slides.</p>
+    <div class="stat-row">
+      <div class="big-stat"><div class="num">3</div><div class="cap">join queries built — inner, view, left</div></div>
+      <div class="big-stat"><div class="num">8</div><div class="cap">related tables across two schemas</div></div>
+      <div class="big-stat"><div class="num">6</div><div class="cap">live SQL cells you can run &amp; edit</div></div>
+    </div>
+  </div>
+  <div class="bottombar">
+    <div class="meta-block"><span class="label">Author</span><span class="value">Naomie Bambara</span></div>
+    <div class="meta-block"><span class="label">Database</span><span class="value">BikeStores · MS SQL Server 2019</span></div>
+    <div class="meta-block"><span class="label">Live Engine</span><span class="value">SQLite (sql.js) in-browser</span></div>
+  </div>
+</section>
+
+<!-- 2 OVERVIEW -->
+<section class="slide">
+  <span class="section-tag">Project Overview</span>
+  <h1 class="slide-title">What this project does</h1>
+  <div class="col-text-only">
+    <p style="font-size:20px; margin-bottom:16px;">The goal: deploy the <strong>BikeStores sample database</strong> on SQL Server and write the core relational join operations that power almost every real query — combining rows from separate tables into one meaningful result.</p>
+    <p style="font-size:17px;">Five deliverables build on each other: create &amp; seed the database, insert a customer record, write an <strong>INNER JOIN</strong>, wrap it in a reusable <strong>VIEW</strong>, and finally write a <strong>LEFT JOIN</strong> that keeps unmatched rows.</p>
+  </div>
+  <div class="callout">
+    <div class="callout-label">Why it runs here</div>
+    <p>The project was built on MS SQL Server, but every query in this deck runs live on an in-browser SQLite engine seeded with the same BikeStores data — so you can press <strong>Run</strong> and see real result sets without installing anything.</p>
+  </div>
+</section>
+
+<!-- 3 WHY JOINS -->
+<section class="slide">
+  <span class="section-tag">Motivation</span>
+  <h2 class="slide-title">Why joins are the heart of SQL</h2>
+  <div class="two-col">
+    <div>
+      <h3>The problem</h3>
+      <p>Normalization splits data across tables to avoid redundancy — products in one table, categories in another, orders in a third. That keeps data clean, but it means no single table answers a real question.</p>
+    </div>
+    <div>
+      <h3>The solution</h3>
+      <p>A <strong>JOIN</strong> recombines those tables on a shared key at query time. "Which products, with their category names, sorted by price?" needs <code class="inline">products</code> and <code class="inline">categories</code> stitched together on <code class="inline">category_id</code>.</p>
+    </div>
+  </div>
+  <div class="three-col" style="margin-top:10px;">
+    <div class="stat-card"><div class="stat-label">INNER JOIN</div><p style="font-size:15px; margin-top:4px;">Only rows that match in <em>both</em> tables.</p></div>
+    <div class="stat-card teal"><div class="stat-label">LEFT JOIN</div><p style="font-size:15px; margin-top:4px;">All left rows, matched or not — NULLs fill the gaps.</p></div>
+    <div class="stat-card gold"><div class="stat-label">VIEW</div><p style="font-size:15px; margin-top:4px;">A saved query you can reuse like a table.</p></div>
+  </div>
+</section>
+
+<!-- 4 SCHEMA -->
+<section class="slide">
+  <span class="section-tag">The Database</span>
+  <h2 class="slide-title">The BikeStores schema</h2>
+  <table class="styled-table">
+    <thead><tr><th>Schema.Table</th><th>Key</th><th>Holds</th></tr></thead>
+    <tbody>
+      <tr><td class="feature-name">production.categories</td><td>category_id</td><td>category_name (Mountain, Road, …)</td></tr>
+      <tr><td class="feature-name">production.brands</td><td>brand_id</td><td>brand_name (Trek, Electra, …)</td></tr>
+      <tr><td class="feature-name">production.products</td><td>product_id</td><td>name, brand_id, category_id, model_year, list_price</td></tr>
+      <tr><td class="feature-name">sales.customers</td><td>customer_id</td><td>first/last name, city, state, email</td></tr>
+      <tr><td class="feature-name">sales.stores</td><td>store_id</td><td>store_name, city, state</td></tr>
+      <tr><td class="feature-name">sales.orders</td><td>order_id</td><td>customer_id, store_id, order_date</td></tr>
+      <tr><td class="feature-name">sales.order_items</td><td>(order_id, item_id)</td><td>product_id, quantity, list_price, discount</td></tr>
+    </tbody>
+  </table>
+  <p class="note">Foreign keys connect them: products → categories &amp; brands; orders → customers &amp; stores; order_items → orders &amp; products.</p>
+</section>
+
+<!-- 5 SCHEMA DIAGRAM -->
+<section class="slide">
+  <span class="section-tag">The Database · Relationships</span>
+  <h2 class="slide-title">How the tables connect</h2>
+  <div class="viz-frame">
+    <div class="viz-title">Foreign-key relationships across the two schemas</div>
+    <svg class="viz-svg" viewBox="0 0 900 340" xmlns="http://www.w3.org/2000/svg">
+      <!-- production schema -->
+      <rect x="30" y="40" width="150" height="48" rx="4" fill="#FFF5EF" stroke="#FDA172" stroke-width="1.5"/>
+      <text x="105" y="60" text-anchor="middle" font-family="Inter" font-size="12" fill="#7A3A1E" font-weight="600">categories</text>
+      <text x="105" y="77" text-anchor="middle" font-family="JetBrains Mono" font-size="8.5" fill="#B85C30">category_id (PK)</text>
+      <rect x="30" y="120" width="150" height="48" rx="4" fill="#FFF5EF" stroke="#FDA172" stroke-width="1.5"/>
+      <text x="105" y="140" text-anchor="middle" font-family="Inter" font-size="12" fill="#7A3A1E" font-weight="600">brands</text>
+      <text x="105" y="157" text-anchor="middle" font-family="JetBrains Mono" font-size="8.5" fill="#B85C30">brand_id (PK)</text>
+
+      <rect x="330" y="80" width="170" height="66" rx="4" fill="#FFF5EF" stroke="#E0784A" stroke-width="2"/>
+      <text x="415" y="102" text-anchor="middle" font-family="Inter" font-size="13" fill="#7A3A1E" font-weight="600">products</text>
+      <text x="415" y="120" text-anchor="middle" font-family="JetBrains Mono" font-size="8.5" fill="#B85C30">product_id (PK)</text>
+      <text x="415" y="134" text-anchor="middle" font-family="JetBrains Mono" font-size="8" fill="#9c6a4a">category_id, brand_id (FK)</text>
+
+      <!-- sales schema -->
+      <rect x="720" y="30" width="150" height="48" rx="4" fill="#FFF5EF" stroke="#FDA172" stroke-width="1.5"/>
+      <text x="795" y="50" text-anchor="middle" font-family="Inter" font-size="12" fill="#7A3A1E" font-weight="600">customers</text>
+      <text x="795" y="67" text-anchor="middle" font-family="JetBrains Mono" font-size="8.5" fill="#B85C30">customer_id (PK)</text>
+      <rect x="720" y="110" width="150" height="48" rx="4" fill="#FFF5EF" stroke="#FDA172" stroke-width="1.5"/>
+      <text x="795" y="130" text-anchor="middle" font-family="Inter" font-size="12" fill="#7A3A1E" font-weight="600">stores</text>
+      <text x="795" y="147" text-anchor="middle" font-family="JetBrains Mono" font-size="8.5" fill="#B85C30">store_id (PK)</text>
+
+      <rect x="500" y="200" width="150" height="48" rx="4" fill="#FFF5EF" stroke="#FDA172" stroke-width="1.5"/>
+      <text x="575" y="220" text-anchor="middle" font-family="Inter" font-size="12" fill="#7A3A1E" font-weight="600">orders</text>
+      <text x="575" y="237" text-anchor="middle" font-family="JetBrains Mono" font-size="8" fill="#9c6a4a">customer_id, store_id (FK)</text>
+
+      <rect x="330" y="260" width="170" height="52" rx="4" fill="#FFF5EF" stroke="#FDA172" stroke-width="1.5"/>
+      <text x="415" y="282" text-anchor="middle" font-family="Inter" font-size="12" fill="#7A3A1E" font-weight="600">order_items</text>
+      <text x="415" y="299" text-anchor="middle" font-family="JetBrains Mono" font-size="8" fill="#9c6a4a">order_id, product_id (FK)</text>
+
+      <!-- lines -->
+      <g stroke="#2C6E6A" stroke-width="1.3" fill="none">
+        <line x1="180" y1="64" x2="330" y2="105"/>
+        <line x1="180" y1="144" x2="330" y2="125"/>
+        <line x1="650" y1="210" x2="720" y2="60"/>
+        <line x1="650" y1="216" x2="720" y2="134"/>
+        <line x1="500" y1="280" x2="500" y2="232"/>
+        <line x1="415" y1="146" x2="415" y2="260"/>
+      </g>
+      <text x="250" y="78" font-family="JetBrains Mono" font-size="8" fill="#2C6E6A">1:N</text>
+      <text x="680" y="130" font-family="JetBrains Mono" font-size="8" fill="#2C6E6A">1:N</text>
+    </svg>
+  </div>
+  <p>These foreign keys are exactly the columns the JOINs will match on. Every join in this project walks one of these arrows.</p>
+</section>
+
+<!-- 6 HOW DECK RUNS -->
+<section class="slide">
+  <span class="section-tag">How this deck works</span>
+  <h2 class="slide-title">The SQL runs — right here</h2>
+  <div class="two-col">
+    <div>
+      <p>Wherever you see a <strong>Run</strong> button, the SQL executes live in your browser against a seeded copy of BikeStores.</p>
+      <ul>
+        <li>The engine is <code class="inline">sql.js</code> — SQLite compiled to WebAssembly.</li>
+        <li>The schema and sample rows load automatically on the first Run (~1 second).</li>
+        <li>Every cell is editable — change the query, press Run again.</li>
+      </ul>
+    </div>
+    <div>
+      <div class="callout">
+        <div class="callout-label">SQL Server → SQLite</div>
+        <p>The project was written in T-SQL on SQL Server. The queries here are the same logic in SQLite-compatible form (flat table names instead of <code class="inline">schema.table</code>). The JOIN syntax is identical across both.</p>
+      </div>
+      <p class="note">Press Run, or focus a cell and hit Ctrl/Cmd + Enter.</p>
+    </div>
+  </div>
+</section>
+
+<!-- 7 SECTION SETUP -->
+<section class="slide section-slide">
+  <div class="section-num">PART 01 / 04</div>
+  <h1>Set up &amp;<br><span class="italic">seed.</span></h1>
+  <p class="section-desc">Create the database, then insert a customer record and read it back — the warm-up before the joins.</p>
+</section>
+
+<!-- 8 CREATE DB -->
+<section class="slide">
+  <span class="section-tag">Step 1 · Create the database</span>
+  <h2 class="slide-title">Creating <code>BambaraDB</code> on SQL Server</h2>
+  <div class="code-wrap">
+    <div class="code-header"><div class="dot-group"><div class="dot"></div><div class="dot"></div><div class="dot"></div></div><span>create_database.sql (T-SQL)</span></div>
+<pre><code class="language-sql">USE BambaraDB
+GO
+
+IF NOT EXISTS (
+    SELECT name FROM sys.databases
+    WHERE name = N'BambaraDB'
+)
+CREATE DATABASE [BambaraDB]
+GO
+
+-- Then load the BikeStores sample schema + data
+-- (production.* and sales.* tables)</code></pre>
+  </div>
+  <p>On SQL Server this provisions the database and loads the BikeStores schema. In this deck, that seeded state is already loaded into the in-browser engine — ready for the next step.</p>
+</section>
+
+<!-- 9 INSERT NAME (LIVE) -->
+<section class="slide">
+  <span class="section-tag">Step 2 · Live · SQL</span>
+  <h2 class="slide-title">Insert a customer &amp; read it back</h2>
+  <p style="margin-bottom:8px;">Add a new customer row, then <code class="inline">SELECT</code> it — the project's "show your name" requirement, running live.</p>
+  <div class="run-cell" data-lang="sql">
+    <div class="run-bar"><div class="run-file"><div class="dot-group"><div class="dot"></div><div class="dot"></div><div class="dot"></div></div><span>insert_name.sql &middot; SQLite</span></div><button class="run-btn">&#9658; Run</button></div>
+    <textarea class="run-code" spellcheck="false">DELETE FROM customers WHERE last_name = 'Bambara';
+
+INSERT INTO customers (customer_id, first_name, last_name, city, state, email)
+VALUES (999, 'Naomie', 'Bambara', 'St. Cloud', 'MN', 'naomie@stcloudstate.edu');
+
+SELECT customer_id, first_name, last_name, city, state
+FROM customers
+WHERE last_name = 'Bambara';</textarea>
+    <div class="run-out" hidden></div>
+  </div>
+  <p class="run-hint">Try changing the city/state, or remove the WHERE clause to list <b>all</b> customers.</p>
+</section>
+
+<!-- 10 SECTION INNER JOIN -->
+<section class="slide section-slide">
+  <div class="section-num">PART 02 / 04</div>
+  <h1>The <span class="italic">INNER</span><br>JOIN.</h1>
+  <p class="section-desc">Combine rows that match in both tables — the most common join, and the basis for the project's reusable view.</p>
+</section>
+
+<!-- 11 INNER JOIN EXPLAINER -->
+<section class="slide">
+  <span class="section-tag">Concept · INNER JOIN</span>
+  <h2 class="slide-title">Only the rows that match</h2>
+  <div class="two-col-uneven">
+    <div>
+      <p>An <strong>INNER JOIN</strong> returns a row only when the join key exists in <em>both</em> tables. A product with a <code class="inline">category_id</code> that has no matching category simply won't appear.</p>
+      <p style="margin-top:12px;">It's the right choice when you only care about complete, matched records — "products that actually have a category."</p>
+      <div class="callout">
+        <div class="callout-label">The shape</div>
+        <p><code class="inline">FROM a INNER JOIN b ON a.key = b.key</code> — read it as "pair each row of a with the matching rows of b."</p>
+      </div>
+    </div>
+    <div class="viz-frame">
+      <div class="viz-title">INNER JOIN = intersection</div>
+      <svg class="viz-svg" viewBox="0 0 340 210" style="max-width:360px; margin:0 auto; display:block;" xmlns="http://www.w3.org/2000/svg">
+        <circle cx="130" cy="95" r="62" fill="#FDA172" fill-opacity="0.25" stroke="#E0784A" stroke-width="1.5"/>
+        <circle cx="210" cy="95" r="62" fill="#2C6E6A" fill-opacity="0.2" stroke="#2C6E6A" stroke-width="1.5"/>
+        <clipPath id="innerClip"><circle cx="210" cy="95" r="62"/></clipPath>
+        <circle cx="130" cy="95" r="62" fill="#E0784A" fill-opacity="0.55" clip-path="url(#innerClip)"/>
+        <text x="98" y="100" text-anchor="middle" font-family="Inter" font-size="13" fill="#7A3A1E">products</text>
+        <text x="244" y="100" text-anchor="middle" font-family="Inter" font-size="13" fill="#1C4A47">categories</text>
+        <text x="170" y="195" text-anchor="middle" font-family="JetBrains Mono" font-size="10" fill="#B85C30">kept: the overlap only</text>
+      </svg>
+    </div>
+  </div>
+</section>
+
+<!-- 12 INNER JOIN LIVE 1 -->
+<section class="slide">
+  <span class="section-tag">Step 3 · Live · SQL</span>
+  <h2 class="slide-title">Products with their category, by price</h2>
+  <p style="margin-bottom:8px;">The project's core INNER JOIN — products matched to categories, most expensive first.</p>
+  <div class="run-cell" data-lang="sql">
+    <div class="run-bar"><div class="run-file"><div class="dot-group"><div class="dot"></div><div class="dot"></div><div class="dot"></div></div><span>inner_join.sql &middot; SQLite</span></div><button class="run-btn">&#9658; Run</button></div>
+    <textarea class="run-code" spellcheck="false">SELECT p.product_name,
+       c.category_name,
+       p.list_price,
+       'INNER JOIN by Naomie Bambara' AS developer
+FROM products p
+INNER JOIN categories c ON c.category_id = p.category_id
+ORDER BY p.list_price DESC;</textarea>
+    <div class="run-out" hidden></div>
+  </div>
+  <p class="run-hint">Every product appears with its category name — the FK <b>category_id</b> becomes a readable label.</p>
+</section>
+
+<!-- 13 INNER JOIN LIVE 2 (3 tables) -->
+<section class="slide">
+  <span class="section-tag">Step 3b · Live · SQL</span>
+  <h2 class="slide-title">A three-table INNER JOIN</h2>
+  <p style="margin-bottom:8px;">Chain joins to answer "which customer placed which order, at which store?" — orders → customers → stores.</p>
+  <div class="run-cell" data-lang="sql">
+    <div class="run-bar"><div class="run-file"><div class="dot-group"><div class="dot"></div><div class="dot"></div><div class="dot"></div></div><span>inner_join_3.sql &middot; SQLite</span></div><button class="run-btn">&#9658; Run</button></div>
+    <textarea class="run-code" spellcheck="false">SELECT c.last_name, o.order_id, s.store_name
+FROM orders o
+INNER JOIN customers c ON c.customer_id = o.customer_id
+INNER JOIN stores    s ON s.store_id    = o.store_id
+ORDER BY o.order_id DESC;</textarea>
+    <div class="run-out" hidden></div>
+  </div>
+  <p class="run-hint">Each <code class="inline">INNER JOIN</code> adds another table on a shared key — joins chain as far as you need.</p>
+</section>
+
+<!-- 14 SECTION VIEW -->
+<section class="slide section-slide">
+  <div class="section-num">PART 03 / 04</div>
+  <h1>The <span class="italic">VIEW.</span></h1>
+  <p class="section-desc">Save the INNER JOIN as a named, reusable object — query it like a table, without rewriting the join.</p>
+</section>
+
+<!-- 15 VIEW CONCEPT -->
+<section class="slide">
+  <span class="section-tag">Concept · VIEW</span>
+  <h2 class="slide-title">A query you can name and reuse</h2>
+  <div class="two-col">
+    <div>
+      <p>A <strong>VIEW</strong> is a stored <code class="inline">SELECT</code>. Once created, you query the view by name as if it were a table — the underlying join runs automatically.</p>
+      <ul>
+        <li><strong>Reuse</strong> — write the join once, use it everywhere.</li>
+        <li><strong>Abstraction</strong> — hide join complexity behind a simple name.</li>
+        <li><strong>Consistency</strong> — everyone queries the same logic.</li>
+      </ul>
+    </div>
+    <div>
+      <div class="callout">
+        <div class="callout-label">Syntax</div>
+        <p style="font-family:'JetBrains Mono'; font-size:13px; color:var(--melon-deeper);">CREATE VIEW uv_INNERjoin AS<br>&nbsp;&nbsp;SELECT … FROM … INNER JOIN …;</p>
+        <p>Then simply: <code class="inline">SELECT * FROM uv_INNERjoin;</code></p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 16 VIEW LIVE -->
+<section class="slide">
+  <span class="section-tag">Step 4 · Live · SQL</span>
+  <h2 class="slide-title">Create the view, then query it</h2>
+  <p style="margin-bottom:8px;">Wrap the INNER JOIN in <code class="inline">uv_INNERjoin</code>, then select from it like a table.</p>
+  <div class="run-cell" data-lang="sql">
+    <div class="run-bar"><div class="run-file"><div class="dot-group"><div class="dot"></div><div class="dot"></div><div class="dot"></div></div><span>create_view.sql &middot; SQLite</span></div><button class="run-btn">&#9658; Run</button></div>
+    <textarea class="run-code" spellcheck="false">DROP VIEW IF EXISTS uv_INNERjoin;
+
+CREATE VIEW uv_INNERjoin AS
+SELECT p.product_name,
+       c.category_name,
+       p.list_price,
+       'INNER JOIN Developed by Naomie Bambara' AS developer
+FROM products p
+INNER JOIN categories c ON c.category_id = p.category_id;
+
+-- Now use it like a table:
+SELECT * FROM uv_INNERjoin
+ORDER BY list_price DESC;</textarea>
+    <div class="run-out" hidden></div>
+  </div>
+  <p class="run-hint">After creating it once, try running just <b>SELECT * FROM uv_INNERjoin WHERE category_name = 'Mountain Bikes';</b></p>
+</section>
+
+<!-- 17 SECTION LEFT JOIN -->
+<section class="slide section-slide">
+  <div class="section-num">PART 04 / 04</div>
+  <h1>The <span class="italic">LEFT</span><br>JOIN.</h1>
+  <p class="section-desc">Keep every row from the left table — even those with no match — and let NULLs reveal what's missing.</p>
+</section>
+
+<!-- 18 LEFT JOIN CONCEPT -->
+<section class="slide">
+  <span class="section-tag">Concept · LEFT JOIN</span>
+  <h2 class="slide-title">Keep everything on the left</h2>
+  <div class="two-col-uneven">
+    <div>
+      <p>A <strong>LEFT JOIN</strong> returns <em>all</em> rows from the left table. Where the right table has no match, its columns come back as <code class="inline">NULL</code> instead of dropping the row.</p>
+      <p style="margin-top:12px;">This is how you find the gaps: "products that were <em>never</em> ordered" show up with a NULL order — invisible to an INNER JOIN.</p>
+      <div class="callout">
+        <div class="callout-label">The difference that matters</div>
+        <p>INNER JOIN hides unmatched rows; LEFT JOIN exposes them. Choosing the wrong one silently changes your answer.</p>
+      </div>
+    </div>
+    <div class="viz-frame">
+      <div class="viz-title">LEFT JOIN = all of the left</div>
+      <svg class="viz-svg" viewBox="0 0 340 210" style="max-width:360px; margin:0 auto; display:block;" xmlns="http://www.w3.org/2000/svg">
+        <circle cx="130" cy="95" r="62" fill="#FDA172" fill-opacity="0.55" stroke="#E0784A" stroke-width="1.5"/>
+        <circle cx="210" cy="95" r="62" fill="#2C6E6A" fill-opacity="0.18" stroke="#2C6E6A" stroke-width="1.5"/>
+        <text x="98" y="100" text-anchor="middle" font-family="Inter" font-size="13" fill="#7A3A1E">products</text>
+        <text x="244" y="100" text-anchor="middle" font-family="Inter" font-size="13" fill="#1C4A47">orders</text>
+        <text x="170" y="195" text-anchor="middle" font-family="JetBrains Mono" font-size="10" fill="#B85C30">kept: all left + matches</text>
+      </svg>
+    </div>
+  </div>
+</section>
+
+<!-- 19 LEFT JOIN LIVE -->
+<section class="slide">
+  <span class="section-tag">Step 5 · Live · SQL</span>
+  <h2 class="slide-title">Products and their orders — including none</h2>
+  <p style="margin-bottom:8px;">A LEFT JOIN from products outward. Watch for the <code class="inline">NULL</code> order rows — products nobody bought.</p>
+  <div class="run-cell" data-lang="sql">
+    <div class="run-bar"><div class="run-file"><div class="dot-group"><div class="dot"></div><div class="dot"></div><div class="dot"></div></div><span>left_join.sql &middot; SQLite</span></div><button class="run-btn">&#9658; Run</button></div>
+    <textarea class="run-code" spellcheck="false">SELECT p.product_name,
+       o.order_id,
+       i.item_id,
+       o.order_date
+FROM products p
+LEFT JOIN order_items i ON i.product_id = p.product_id
+LEFT JOIN orders      o ON o.order_id   = i.order_id
+ORDER BY o.order_id;</textarea>
+    <div class="run-out" hidden></div>
+  </div>
+  <p class="run-hint">The rows with <b>NULL</b> order_id are products that were never ordered — an INNER JOIN would hide them entirely.</p>
+</section>
+
+<!-- 20 INNER vs LEFT LIVE -->
+<section class="slide">
+  <span class="section-tag">Bonus · Live · SQL</span>
+  <h2 class="slide-title">Counting with a LEFT JOIN</h2>
+  <p style="margin-bottom:8px;">"How many times was each product ordered?" — LEFT JOIN keeps the zeros that an INNER JOIN would erase.</p>
+  <div class="run-cell" data-lang="sql">
+    <div class="run-bar"><div class="run-file"><div class="dot-group"><div class="dot"></div><div class="dot"></div><div class="dot"></div></div><span>left_join_count.sql &middot; SQLite</span></div><button class="run-btn">&#9658; Run</button></div>
+    <textarea class="run-code" spellcheck="false">SELECT p.product_name,
+       COUNT(i.order_id) AS times_ordered
+FROM products p
+LEFT JOIN order_items i ON i.product_id = p.product_id
+GROUP BY p.product_name
+ORDER BY times_ordered, p.product_name;</textarea>
+    <div class="run-out" hidden></div>
+  </div>
+  <p class="run-hint">Note <code class="inline">COUNT(i.order_id)</code> counts matches only — so never-ordered products correctly show <b>0</b>, not 1.</p>
+</section>
+
+<!-- 21 JOIN TYPES SUMMARY -->
+<section class="slide">
+  <span class="section-tag">Summary</span>
+  <h2 class="slide-title">The join types, side by side</h2>
+  <table class="styled-table">
+    <thead><tr><th>Join</th><th>Returns</th><th>Unmatched rows</th><th>Used in this project for</th></tr></thead>
+    <tbody>
+      <tr><td><strong>INNER JOIN</strong></td><td>Rows matching in both tables</td><td>Dropped</td><td>Products + categories; orders + customers + stores</td></tr>
+      <tr><td><strong>LEFT JOIN</strong></td><td>All left rows + matches</td><td>Kept as NULL</td><td>Products + their orders (incl. never-ordered)</td></tr>
+      <tr><td><strong>VIEW</strong></td><td>A saved query, reusable as a table</td><td>—</td><td>uv_INNERjoin wrapping the products join</td></tr>
+    </tbody>
+  </table>
+  <div class="callout" style="margin-top:18px;">
+    <div class="callout-label">Rule of thumb</div>
+    <p>Reach for INNER when you only want complete matches; reach for LEFT when "missing" is itself the answer you're looking for.</p>
+  </div>
+</section>
+
+<!-- 22 CHALLENGES -->
+<section class="slide">
+  <span class="section-tag">Reflection · Challenges</span>
+  <h2 class="slide-title">What was tricky</h2>
+  <ul>
+    <li><strong>Schema-qualified names</strong> — SQL Server splits tables across <code class="inline">production.</code> and <code class="inline">sales.</code> schemas, so every join had to qualify the right one.</li>
+    <li><strong>Join key direction</strong> — a LEFT JOIN reads differently depending on which table is "left"; flipping the order changes which rows are preserved.</li>
+    <li><strong>NULLs in aggregates</strong> — <code class="inline">COUNT(*)</code> vs <code class="inline">COUNT(column)</code> behave differently on the NULL side of a LEFT JOIN.</li>
+    <li><strong>Views are read-time</strong> — a view stores the query, not the rows, so its results always reflect the current data.</li>
+  </ul>
+</section>
+
+<!-- 23 WHAT I LEARNED -->
+<section class="slide">
+  <span class="section-tag">Reflection · Lessons</span>
+  <h2 class="slide-title">What I learned</h2>
+  <div class="two-col">
+    <div>
+      <h3>Joins are about keys</h3>
+      <p>Every join lives or dies by the <code class="inline">ON</code> condition. Matching the right foreign key to the right primary key is the whole game.</p>
+      <h3>INNER vs LEFT is a decision, not a default</h3>
+      <p>The two can return wildly different row counts on the same data. Picking deliberately is part of writing a correct query.</p>
+    </div>
+    <div>
+      <h3>Views pay for themselves</h3>
+      <p>Wrapping a complex join once and reusing it kept later queries short and consistent.</p>
+      <h3>The SQL is portable</h3>
+      <p>The same JOIN syntax that ran on SQL Server runs unchanged on SQLite — proof that the relational core is standard across engines.</p>
+    </div>
+  </div>
+</section>
+
+<!-- 24 SQL SERVER VS SQLITE -->
+<section class="slide">
+  <span class="section-tag">Note · Engines</span>
+  <h2 class="slide-title">SQL Server vs the live SQLite engine</h2>
+  <table class="styled-table">
+    <thead><tr><th>Aspect</th><th>MS SQL Server (the project)</th><th>SQLite (this deck)</th></tr></thead>
+    <tbody>
+      <tr><td>Table naming</td><td><code class="inline">production.products</code></td><td><code class="inline">products</code> (flat)</td></tr>
+      <tr><td>Create DB</td><td><code class="inline">CREATE DATABASE</code> + <code class="inline">GO</code> batches</td><td>In-memory, pre-seeded</td></tr>
+      <tr><td>JOIN syntax</td><td>INNER / LEFT JOIN … ON</td><td><strong>Identical</strong></td></tr>
+      <tr><td>Views</td><td>CREATE VIEW</td><td><strong>Identical</strong></td></tr>
+      <tr><td>Deployment</td><td>SQL Server 2019 Developer Edition</td><td>WebAssembly in the browser</td></tr>
+    </tbody>
+  </table>
+  <p class="note">The join logic — the actual subject of this project — is exactly the same. Only the surrounding ceremony differs.</p>
+</section>
+
+<!-- 25 DELIVERABLES -->
+<section class="slide">
+  <span class="section-tag">Deliverables</span>
+  <h2 class="slide-title">The five required artifacts</h2>
+  <table class="styled-table">
+    <thead><tr><th>#</th><th>Deliverable</th><th>Screenshot</th></tr></thead>
+    <tbody>
+      <tr><td>1</td><td>Create &amp; seed BambaraDB</td><td class="feature-name">myDB.jpg</td></tr>
+      <tr><td>2</td><td>Insert name into customers + SELECT</td><td class="feature-name">myName.jpg</td></tr>
+      <tr><td>3</td><td>INNER JOIN, products by list price DESC</td><td class="feature-name">myInnerJoin.jpg</td></tr>
+      <tr><td>4</td><td>VIEW uv_INNERjoin + SELECT</td><td class="feature-name">myInnerView.jpg</td></tr>
+      <tr><td>5</td><td>LEFT JOIN by model_year &amp; order_id</td><td class="feature-name">myLeftView.jpg</td></tr>
+    </tbody>
+  </table>
+  <p class="note">Each query in this deck corresponds to one of the five screenshots submitted for grading.</p>
+</section>
+
+<!-- 26 RECAP -->
+<section class="slide">
+  <span class="section-tag">Recap</span>
+  <h2 class="slide-title">The project in one slide</h2>
+  <div class="two-col">
+    <div>
+      <h3 style="color:var(--teal-deep)">What was built</h3>
+      <p>A deployed BikeStores database with two INNER JOINs, a reusable VIEW, and a LEFT JOIN — covering the full relational join vocabulary.</p>
+      <h3 style="color:var(--teal-deep)">What it demonstrates</h3>
+      <p>How normalized tables are recombined at query time, and how INNER vs LEFT changes which rows survive.</p>
+    </div>
+    <div>
+      <h3 style="color:var(--teal-deep)">What's runnable</h3>
+      <p>All six SQL cells execute live on a seeded SQLite engine — edit and re-run any of them.</p>
+      <h3 style="color:var(--teal-deep)">The takeaway</h3>
+      <p>Joins are the bridge between clean storage and useful answers — and the syntax is standard across SQL engines.</p>
+    </div>
+  </div>
+</section>
+
+<!-- 27 KEY TAKEAWAYS -->
+<section class="slide">
+  <span class="section-tag">Key Takeaways</span>
+  <h2 class="slide-title">Three things worth remembering</h2>
+  <div class="three-col">
+    <div class="stat-card"><div class="stat-label">Takeaway 01</div><h3 style="margin:4px 0 8px;">The ON clause is everything</h3><p style="font-size:15px;">A join is only as correct as the keys it matches on. Wrong key, wrong answer.</p></div>
+    <div class="stat-card teal"><div class="stat-label">Takeaway 02</div><h3 style="margin:4px 0 8px;">INNER hides, LEFT reveals</h3><p style="font-size:15px;">Use LEFT when the absence of a match is the insight you need.</p></div>
+    <div class="stat-card gold"><div class="stat-label">Takeaway 03</div><h3 style="margin:4px 0 8px;">Views make joins reusable</h3><p style="font-size:15px;">Write the join once, name it, and query it like any table.</p></div>
+  </div>
+</section>
+
+<!-- 28 REFERENCES -->
+<section class="slide">
+  <span class="section-tag">References</span>
+  <h2 class="slide-title">Sources</h2>
+  <ul style="font-size:16px;">
+    <li><strong>SQL Server Tutorial.</strong> "BikeStores Sample Database." sqlservertutorial.net/sql-server-sample-database</li>
+    <li><strong>SQL Server Tutorial.</strong> "SQL Server INNER JOIN." sqlservertutorial.net/sql-server-basics/sql-server-inner-join</li>
+    <li><strong>SQL Server Tutorial.</strong> "SQL Server LEFT JOIN." sqlservertutorial.net/sql-server-basics/sql-server-left-join</li>
+    <li><strong>Microsoft Docs.</strong> "CREATE VIEW (Transact-SQL)."</li>
+    <li><strong>Project brief</strong> by Sam Espana, CSCI 475/575 Platform Based Development, St. Cloud State University.</li>
+    <li><strong>Live runtime:</strong> sql.js — SQLite compiled to WebAssembly.</li>
+  </ul>
+</section>
+
+<!-- 29 CLOSING -->
+<section class="slide closing-slide">
+  <div class="closing-tag">End of Presentation</div>
+  <h1>Thank <span class="italic">you.</span></h1>
+  <p style="font-size:22px; max-width:720px; color:rgba(255,252,250,0.85);">Every SQL cell is live — run it, edit the joins, and watch the result set change.</p>
+  <div class="closing-meta">CSCI 475/575 · Platform Based Development · Project 1 · Naomie Bambara</div>
+</section>
+
+</div>
+
+<div class="nav-controls">
+  <button class="nav-btn" id="prevBtn" title="Previous slide">‹</button>
+  <button class="nav-btn" id="nextBtn" title="Next slide">›</button>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/prism.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-sql.min.js"></script>
+
+<!-- ============ LIVE SQL RUNTIME (sql.js, lazy-loaded on first Run) ============ -->
+<script>
+(function () {
+  const SEED_SQL = `
+CREATE TABLE categories (category_id INTEGER PRIMARY KEY, category_name TEXT);
+INSERT INTO categories VALUES
+ (1,'Children Bicycles'),(2,'Comfort Bicycles'),(3,'Cruisers Bicycles'),
+ (4,'Cyclocross Bicycles'),(5,'Electric Bikes'),(6,'Mountain Bikes'),(7,'Road Bikes');
+CREATE TABLE brands (brand_id INTEGER PRIMARY KEY, brand_name TEXT);
+INSERT INTO brands VALUES
+ (1,'Electra'),(2,'Haro'),(3,'Heller'),(4,'Pure Cycles'),(5,'Ritchey'),
+ (6,'Strider'),(7,'Sun Bicycles'),(8,'Surly'),(9,'Trek');
+CREATE TABLE products (product_id INTEGER PRIMARY KEY, product_name TEXT, brand_id INTEGER, category_id INTEGER, model_year INTEGER, list_price REAL);
+INSERT INTO products VALUES
+ (1,'Trek 820 - 2016',9,6,2016,379.99),
+ (2,'Ritchey Timberwolf Frameset - 2016',5,6,2016,749.99),
+ (3,'Surly Wednesday Frameset - 2016',8,6,2016,999.99),
+ (4,'Trek Fuel EX 8 29 - 2016',9,6,2016,2899.99),
+ (5,'Heller Shagamaw Frame - 2016',3,6,2016,1320.99),
+ (7,'Trek Slash 8 27.5 - 2016',9,6,2016,3999.99),
+ (9,'Trek Conduit+ - 2016',9,5,2016,2999.99),
+ (10,'Surly Straggler - 2016',8,4,2016,1549.00),
+ (11,'Electra Townie Original 7D EQ - 2016',1,3,2016,599.99),
+ (13,'Pure Cycles Western 3-Speed - 2017',4,3,2017,449.00),
+ (15,'Trek Domane SLR 9 Disc - 2018',9,7,2018,11999.99);
+CREATE TABLE customers (customer_id INTEGER PRIMARY KEY, first_name TEXT, last_name TEXT, city TEXT, state TEXT, email TEXT);
+INSERT INTO customers VALUES
+ (1,'Debra','Burks','Orchard Park','NY','debra.burks@yahoo.com'),
+ (2,'Kasha','Todd','Campbell','CA','kasha.todd@yahoo.com'),
+ (3,'Tameka','Fisher','Redondo Beach','CA','tameka.fisher@aol.com'),
+ (4,'Daryl','Spence','Uniondale','NY','daryl.spence@aol.com'),
+ (5,'Charolette','Rice','Sacramento','CA','charolette.rice@msn.com');
+CREATE TABLE stores (store_id INTEGER PRIMARY KEY, store_name TEXT, city TEXT, state TEXT);
+INSERT INTO stores VALUES
+ (1,'Santa Cruz Bikes','Santa Cruz','CA'),
+ (2,'Baldwin Bikes','Baldwin','NY'),
+ (3,'Rowlett Bikes','Rowlett','TX');
+CREATE TABLE orders (order_id INTEGER PRIMARY KEY, customer_id INTEGER, order_status INTEGER, order_date TEXT, store_id INTEGER);
+INSERT INTO orders VALUES
+ (1,1,4,'2016-01-01',1),(2,2,4,'2016-01-01',2),(3,3,4,'2016-01-02',2),
+ (4,4,4,'2016-01-03',1),(5,5,4,'2016-01-03',3),(6,1,4,'2016-01-04',3);
+CREATE TABLE order_items (order_id INTEGER, item_id INTEGER, product_id INTEGER, quantity INTEGER, list_price REAL, discount REAL);
+INSERT INTO order_items VALUES
+ (1,1,1,1,379.99,0.20),(1,2,4,2,2899.99,0.07),(2,1,7,1,3999.99,0.05),
+ (3,1,9,1,2999.99,0.07),(4,1,11,2,599.99,0.05),(5,1,15,1,11999.99,0.10),
+ (6,1,3,1,999.99,0.20);
+`;
+  function loadScript(src) {
+    return new Promise((resolve, reject) => {
+      const s = document.createElement('script');
+      s.src = src; s.onload = () => resolve();
+      s.onerror = () => reject(new Error('Could not load ' + src + ' (check your internet connection).'));
+      document.head.appendChild(s);
+    });
+  }
+  let dbPromise = null;
+  async function getDB() {
+    if (dbPromise) return dbPromise;
+    dbPromise = (async () => {
+      if (typeof initSqlJs === 'undefined') {
+        await loadScript('https://cdnjs.cloudflare.com/ajax/libs/sql.js/1.10.3/sql-wasm.js');
+      }
+      const SQLLib = await initSqlJs({ locateFile: f => `https://cdnjs.cloudflare.com/ajax/libs/sql.js/1.10.3/${f}` });
+      const db = new SQLLib.Database();
+      db.run(SEED_SQL);
+      return db;
+    })();
+    return dbPromise;
+  }
+  function escapeHtml(s){return String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));}
+  function renderSQL(out, results) {
+    if (!results || results.length === 0) { out.innerHTML = '<span class="run-status">&#10003; Statement executed successfully. No rows returned.</span>'; return; }
+    const r = results[results.length - 1];
+    let h = '<table><thead><tr>';
+    r.columns.forEach(c => h += '<th>' + escapeHtml(c) + '</th>');
+    h += '</tr></thead><tbody>';
+    r.values.forEach(row => { h += '<tr>'; row.forEach(v => h += '<td>' + escapeHtml(v===null?'NULL':String(v)) + '</td>'); h += '</tr>'; });
+    h += '</tbody></table><div class="run-status" style="margin-top:6px;">&#10003; ' + r.values.length + ' row(s)</div>';
+    out.innerHTML = h;
+  }
+  async function runCell(cell) {
+    const code = cell.querySelector('.run-code').value;
+    const out = cell.querySelector('.run-out');
+    const btn = cell.querySelector('.run-btn');
+    out.hidden = false; out.classList.remove('run-error');
+    out.innerHTML = '<span class="run-status">Loading SQLite engine&hellip;</span>';
+    btn.disabled = true;
+    try {
+      const db = await getDB();
+      renderSQL(out, db.exec(code));
+    } catch (e) {
+      out.classList.add('run-error');
+      out.textContent = "Error: " + (e.message || e);
+    } finally {
+      btn.disabled = false;
+      try { out.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); } catch (_) {}
+    }
+  }
+  function autosize(ta){ ta.style.height='auto'; ta.style.height=Math.min(ta.scrollHeight+2,180)+'px'; }
+  document.addEventListener('DOMContentLoaded', () => {
+    document.querySelectorAll('.run-cell').forEach(cell => {
+      const ta = cell.querySelector('.run-code');
+      autosize(ta); ta.addEventListener('input', () => autosize(ta));
+      ta.addEventListener('keydown', e => { if ((e.ctrlKey||e.metaKey) && e.key === 'Enter') { e.preventDefault(); runCell(cell); } });
+      cell.querySelector('.run-btn').addEventListener('click', () => runCell(cell));
+    });
+  });
+})();
+</script>
+
+<script>
+(function () {
+  const slides = Array.from(document.querySelectorAll('.slide'));
+  const total = slides.length;
+  const slideNumberEl = document.getElementById('slideNumber');
+  const progressFill = document.getElementById('progressFill');
+  const prevBtn = document.getElementById('prevBtn');
+  const nextBtn = document.getElementById('nextBtn');
+  let current = 0;
+  function pad(n){ return String(n).padStart(2,'0'); }
+  function show(idx){
+    if (idx<0) idx=0; if (idx>=total) idx=total-1;
+    slides[current].classList.remove('active');
+    slides[idx].classList.add('active');
+    current = idx;
+    slideNumberEl.textContent = `${pad(current+1)} / ${pad(total)}`;
+    progressFill.style.width = `${((current+1)/total)*100}%`;
+    prevBtn.disabled = current===0; nextBtn.disabled = current===total-1;
+    slides[idx].scrollTop = 0;
+  }
+  function next(){ show(current+1); } function prev(){ show(current-1); }
+  document.addEventListener('keydown', e => {
+    if (e.target && e.target.classList && e.target.classList.contains('run-code')) {
+      if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') return;
+    }
+    if (e.key==='ArrowRight'||e.key==='PageDown'||e.key===' ') { e.preventDefault(); next(); }
+    else if (e.key==='ArrowLeft'||e.key==='PageUp') { e.preventDefault(); prev(); }
+    else if (e.key==='Home') { e.preventDefault(); show(0); }
+    else if (e.key==='End') { e.preventDefault(); show(total-1); }
+  });
+  prevBtn.addEventListener('click', prev);
+  nextBtn.addEventListener('click', next);
+  slideNumberEl.textContent = `${pad(1)} / ${pad(total)}`;
+  progressFill.style.width = `${(1/total)*100}%`;
+  prevBtn.disabled = true;
+})();
+</script>
+
+</body>
+</html>
